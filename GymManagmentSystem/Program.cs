@@ -3,6 +3,7 @@ using GymManagmentSystem.Context;
 using Microsoft.EntityFrameworkCore;
 using MVC03.Repositories.Classes;
 using MVC03.Repositories.Interfaces;
+using MVC04;
 using MVC04.Profiles;
 using MVC04.Repositories.Classes;
 using MVC04.Repositories.Interfaces;
@@ -13,7 +14,7 @@ namespace GymManagmentSystem
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
@@ -30,14 +31,16 @@ namespace GymManagmentSystem
             builder.Services.AddScoped<IPlanService, PlanService>();
             builder.Services.AddScoped<IMemberRepository, MemberRepository>();
             builder.Services.AddScoped<IMemberService, MemberService>();
+            
             builder.Services.AddScoped(typeof(IGenaricRepository<>), typeof(GenaricRepository<>));
             builder.Services.AddScoped<IMemberShipService,MemberShipService>();
+            builder.Services.AddScoped<IAttachmentService, AttachmentService>();
             builder.Services.AddAutoMapper(opt =>
             {
                 opt.AddProfile(new MappingProfile());
             });
             var app = builder.Build();
-            
+            await app.MigrateAndSeedAsync();
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
             {

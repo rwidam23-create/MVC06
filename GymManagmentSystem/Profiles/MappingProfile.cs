@@ -4,7 +4,9 @@ using MVC04.ViewModel.Members;
 using GymManagmentSystem.Entities;
 using MVC04.Services.Interfaces;
 using MVC04.ViewModel.MemberShip;
+
 namespace MVC04.Profiles
+
     
 
 {
@@ -62,6 +64,8 @@ namespace MVC04.Profiles
             CreateMap<MemberShip,MemberShipViewModel>()
              .ForMember(dist => dist.MemberName, opt => opt.MapFrom(src => src.Member.Name))
                 .ForMember(dist => dist.PlanName, opt => opt.MapFrom(src => src.Plan.Name));
+            CreateMap<GymManagmentSystem.Entities.Member, MemberSelectListViewModel>();
+            CreateMap<GymManagmentSystem.Entities.Plan, PlanSelectListViewModel>();
         }
     }
 

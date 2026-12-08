@@ -16,22 +16,31 @@ namespace MVC04.Services.Classes
         private readonly IMemberRepository _memberRepository;
         private readonly IMapper _mapper;
         private readonly IMemberShipRepository _memberShipRepository;
+        private readonly IAttachmentService _attachment;
 
-        public MemberService(IMemberRepository memberRepository, IMapper mapper,IMemberShipRepository memberShipRepository)
+        public MemberService(IMemberRepository memberRepository, IMapper mapper,IMemberShipRepository memberShipRepository,IAttachmentService attachment)
         {
             
             _memberRepository = memberRepository;
             _mapper = mapper;
             _memberShipRepository = memberShipRepository;
+            _attachment = attachment;
         }
-
+        private const string photosFolder = "MembersPictures";
         public async Task<bool> CreateMemberAsync(CreateMemberViewModel model, CancellationToken ct = default)
         {
-            var IsOldEnough = model.DateOfBirth <= DateOnly.FromDateTime(DateTime.Now).AddYears(-16);
-            if (!IsOldEnough) return false;
-            if(await _memberRepository.AnyAsync(E=>E.Email==model.Email,ct)) return false;
-            if (await _memberRepository.AnyAsync(E => E.Phone == model.Phone, ct)) return false;
-            var member=_mapper.Map<GymManagmentSystem.Entities.Member>(model);
+            var isOldEnough = model.DateOfBirth <= DateOnly.FromDateTime(DateTime.Now).AddYears(-16);
+            if (!isOldEnough) return false;
+            if (await _memberRepository.AnyAsync(e => e.Email == model.Email, ct)) return false;
+            if (await _memberRepository.AnyAsync(e => e.Phone == model.Phone, ct)) return false;
+            if (model.PhotoFile is null || model.PhotoFile.Length == 0) return false;
+
+            await using var photoStream = model.PhotoFile.OpenReadStream();
+            var photo = await _attachment.UploadAsync(photoStream, model.PhotoFile.FileName, photosFolder, ct);
+            if (string.IsNullOrEmpty(photo)) return false;
+
+            var member = _mapper.Map<GymManagmentSystem.Entities.Member>(model);
+            member.Photo = photo;
             var result = await _memberRepository.AddAsync(member, ct) > 0;
             return result;
         }
@@ -76,7 +85,12 @@ namespace MVC04.Services.Classes
                 return false;
             }
 
-            return await _memberRepository.DeleteAsync(member, ct) > 0;
+          var result= await _memberRepository.DeleteAsync(member, ct) > 0;
+            if (result && member.Photo is not null)
+            {
+                _attachment.Delete(member.Photo, photosFolder);
+            }
+            return result;
         }
 
         public async Task<bool> UpdateMemberDetailsAsync(int id, UpdateMemberViewModel model, CancellationToken ct = default)

@@ -22,5 +22,12 @@ namespace MVC03.Repositories.Classes
             if(predicate != null) { query = query.Where(predicate); }
             return await query.OrderBy(m=>m.StartDate).ToListAsync();
         }
+
+       
+
+       public async Task<DateTime?> GetLatestEndDateAsync(int memberId, DateTime now, CancellationToken ct)
+        {
+            return await _dBContext.MemberShips.Where(m => m.MemberId == memberId && m.EndDate > now).MaxAsync(m => (DateTime?)m.EndDate, ct);
+        }
     }
 }
